@@ -1,4 +1,4 @@
-# s0P0wn3d — Makefile (M3)
+# s0P0wn3d — Makefile (M4)
 #
 # Targets:
 #   make agent       — Build the Windows agent (MinGW cross-compile)
@@ -23,13 +23,13 @@ CFLAGS_COMMON = -Wall -Wextra -std=c11 -I.
 CFLAGS_AGENT  = $(CFLAGS_COMMON) -O2 -static -mwindows
 CFLAGS_CTRL   = $(CFLAGS_COMMON) -O2 -lpthread
 
-LDFLAGS_AGENT = -lws2_32 -lwinmm -lole32 -lssl -lcrypto
+LDFLAGS_AGENT = -lws2_32 -lwinmm -lole32 -ladvapi32 -lssl -lcrypto
 LDFLAGS_CTRL  = -lpthread -lssl -lcrypto
 
 # ── Sources ───────────────────────────────────────────────────────────
 
 SHARED_SRC    = shared/http.c shared/crypto.c shared/cJSON.c
-AGENT_SRC     = agent/main.c agent/shell.c agent/memdump.c $(SHARED_SRC)
+AGENT_SRC     = agent/main.c agent/shell.c agent/memdump.c agent/persist.c agent/stealth.c $(SHARED_SRC)
 CTRL_SRC      = controller/main.c controller/session.c $(SHARED_SRC)
 
 # ── Targets ───────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ all: agent controller
 agent: agent/s0p0wn3d_agent.exe
     @echo "✓ Agent built: agent/s0p0wn3d_agent.exe"
 
-agent/s0p0wn3d_agent.exe: $(AGENT_SRC) shared/protocol.h shared/http.h shared/crypto.h agent/shell.h agent/memdump.h
+agent/s0p0wn3d_agent.exe: $(AGENT_SRC) shared/protocol.h shared/http.h shared/crypto.h agent/shell.h agent/memdump.h agent/persist.h agent/stealth.h
     $(AGENT_CC) $(CFLAGS_AGENT) -o $@ $(AGENT_SRC) $(LDFLAGS_AGENT)
 
 controller: controller/s0p0wn3d_controller

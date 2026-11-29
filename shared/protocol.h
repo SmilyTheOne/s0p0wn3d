@@ -1,5 +1,5 @@
 /*
- * protocol.h — s0P0wn3d C2 Protocol (M3)
+ * protocol.h — s0P0wn3d C2 Protocol (M4)
  *
  * Wire format between controller and agent.
  * Transport: HTTP
@@ -38,6 +38,11 @@
 #define CMD_SHELL_STOP  "shell_stop"
 #define CMD_INFO        "info"
 #define CMD_CREDS       "creds"
+#define CMD_PERSIST     "persist"
+#define CMD_UNPERSIST   "unpersist"
+#define CMD_WATCHDOG    "watchdog"
+#define CMD_WATCHDOG_STOP "watchdog_stop"
+#define CMD_CLEAN_LOGS  "clean_logs"
 
 /* ── Message format ──────────────────────────────────────────────────
  *
