@@ -64,10 +64,10 @@ void session_record(const char *id, const char *cmd, const char *output, int seq
 
 void session_list(void)
 {
-    printf("\n┌─────────────────────────────────────────────────────────────────────────┐\n");
-    printf("│ %-12s │ %-6s │ %-20s │ %-20s │\n",
+    printf("\n+-------------------------------------------------------------------------+\n");
+    printf("| %-12s | %-6s | %-20s | %-20s |\n",
            "SESSION", "SEQ", "LAST_CMD", "LAST_SEEN");
-    printf("├─────────────────────────────────────────────────────────────────────────┤\n");
+    printf("+-------------------------------------------------------------------------+\n");
 
     for (int i = 0; i < MAX_SESSIONS; i++) {
         if (!sessions[i].active) continue;
@@ -76,14 +76,14 @@ void session_list(void)
         struct tm *tm_info = localtime(&sessions[i].last_seen);
         strftime(time_str, sizeof(time_str), "%H:%M:%S", tm_info);
 
-        printf("│ %-12s │ %-6d │ %-20.20s │ %-20s │\n",
+        printf("| %-12s | %-6d | %-20.20s | %-20s |\n",
                sessions[i].id,
                sessions[i].last_seq,
                sessions[i].last_cmd,
                time_str);
     }
 
-    printf("└─────────────────────────────────────────────────────────────────────────┘\n");
+    printf("+-------------------------------------------------------------------------+\n");
     printf("  %d active session(s)\n\n", session_count);
 }
 

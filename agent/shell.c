@@ -53,11 +53,12 @@ int shell_start(shell_session_t *sess)
     si.dwFlags    = STARTF_USESTDHANDLES;
 
     /* Spawn cmd.exe /k (stays alive after each command) */
+    wchar_t cmd_line[] = L"C:\\Windows\\System32\\cmd.exe /k echo ready";
     if (!CreateProcessW(
-            L"cmd.exe",
-            L"cmd.exe /k echo ready\r\n",
+            NULL,
+            cmd_line,
             NULL, NULL, TRUE,
-            0, NULL, NULL, &si, &pi)) {
+            CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
         CloseHandle(stdin_read);
         CloseHandle(stdin_write);
         CloseHandle(stdout_read);
@@ -70,9 +71,13 @@ int shell_start(shell_session_t *sess)
     CloseHandle(stdout_write);
 
     /* Drain the initial "ready" output */
-    char drain[256];
-    DWORD bytes = 0;
-    ReadFile(stdout_read, drain, sizeof(drain) - 1, &bytes, NULL);
+    Sleep(500);
+    char drain[1024];
+    DWORD avail = 0, bytes = 0;
+    if (PeekNamedPipe(stdout_read, NULL, 0, NULL, &avail, NULL) && avail > 0) {
+        if (avail > sizeof(drain) - 1) avail = sizeof(drain) - 1;
+        ReadFile(stdout_read, drain, avail, &bytes, NULL);
+    }
 
     sess->hProcess     = pi.hProcess;
     sess->hThread      = pi.hThread;
@@ -114,29 +119,33 @@ int shell_exec(shell_session_t *sess, const char *cmd,
     DWORD start_tick = GetTickCount();
 
     while (total < output_size - 1) {
-        /* Check timeout */
         if (GetTickCount() - start_tick > SHELL_READ_TIMEOUT)
             break;
 
-        if (!ReadFile(sess->hStdoutRead, chunk, sizeof(chunk) - 1,
-                      &bytes_read, NULL) || bytes_read == 0) {
+        DWORD avail = 0;
+        if (!PeekNamedPipe(sess->hStdoutRead, NULL, 0, NULL, &avail, NULL))
+            break;
+        if (avail == 0) {
             Sleep(50);
             continue;
         }
 
-        chunk[bytes_read] = '\0';
+        DWORD to_read = (avail < sizeof(chunk) - 1) ? avail : sizeof(chunk) - 1;
+        if (!ReadFile(sess->hStdoutRead, chunk, to_read,
+                      &bytes_read, NULL) || bytes_read == 0)
+            break;
+
+        if (total + bytes_read >= output_size - 1)
+            bytes_read = (DWORD)(output_size - 1 - total);
         memcpy(output + total, chunk, bytes_read);
         total += bytes_read;
 
-        /* Check if sentinel is in the accumulated output */
-        if (total > strlen(SHELL_SENTINEL)) {
-            char *found = strstr(output, SHELL_SENTINEL);
-            if (found) {
-                /* Truncate at sentinel */
-                size_t sentinel_offset = (size_t)(found - output);
-                output[sentinel_offset] = '\0';
-                break;
-            }
+        output[total] = '\0';
+        char *found = strstr(output, SHELL_SENTINEL);
+        if (found) {
+            *found = '\0';
+            total = (size_t)(found - output);
+            break;
         }
     }
     output[total] = '\0';
