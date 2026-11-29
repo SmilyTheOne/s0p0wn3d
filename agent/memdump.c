@@ -115,11 +115,11 @@ int memdump_pid(DWORD pid,
             break;
 
         /* Read the region */
-        DWORD bytes_read = 0;
+        SIZE_T bytes_read = 0;
         if (ReadProcessMemory(hProcess, mbi.BaseAddress,
                               out_buf + total, region_size,
                               &bytes_read)) {
-            total += bytes_read;
+            total += (size_t)bytes_read;
             regions_read++;
         }
 

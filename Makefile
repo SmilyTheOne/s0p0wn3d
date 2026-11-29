@@ -1,4 +1,4 @@
-# s0P0wn3d — Makefile (M4)
+# s0P0wn3d — Makefile (M5)
 #
 # Targets:
 #   make agent       — Build the Windows agent (MinGW cross-compile)
@@ -29,7 +29,7 @@ LDFLAGS_CTRL  = -lpthread -lssl -lcrypto
 # ── Sources ───────────────────────────────────────────────────────────
 
 SHARED_SRC    = shared/http.c shared/crypto.c shared/cJSON.c
-AGENT_SRC     = agent/main.c agent/shell.c agent/memdump.c agent/persist.c agent/stealth.c $(SHARED_SRC)
+AGENT_SRC     = agent/main.c agent/shell.c agent/memdump.c agent/persist.c agent/stealth.c agent/rdp.c agent/loot.c agent/keylog.c $(SHARED_SRC)
 CTRL_SRC      = controller/main.c controller/session.c $(SHARED_SRC)
 
 # ── Targets ───────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ all: agent controller
 agent: agent/s0p0wn3d_agent.exe
     @echo "✓ Agent built: agent/s0p0wn3d_agent.exe"
 
-agent/s0p0wn3d_agent.exe: $(AGENT_SRC) shared/protocol.h shared/http.h shared/crypto.h agent/shell.h agent/memdump.h agent/persist.h agent/stealth.h
+agent/s0p0wn3d_agent.exe: $(AGENT_SRC) shared/protocol.h shared/http.h shared/crypto.h agent/shell.h agent/memdump.h agent/persist.h agent/stealth.h agent/rdp.h agent/loot.h agent/keylog.h
     $(AGENT_CC) $(CFLAGS_AGENT) -o $@ $(AGENT_SRC) $(LDFLAGS_AGENT)
 
 controller: controller/s0p0wn3d_controller
