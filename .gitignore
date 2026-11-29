@@ -53,3 +53,6 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# Build artifacts
+controller/s0p0wn3d_controller
