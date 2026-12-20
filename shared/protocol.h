@@ -49,6 +49,7 @@
 #define CMD_KEYLOG_START "keylog_start"
 #define CMD_KEYLOG_STOP  "keylog_stop"
 #define CMD_KEYLOG_READ  "keylog_read"
+#define CMD_PRIVESC      "privesc"
 
 /* ── Message format ──────────────────────────────────────────────────
  *
