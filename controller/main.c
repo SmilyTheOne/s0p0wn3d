@@ -238,6 +238,7 @@ static int controller_decrypt(const unsigned char *key,
                               unsigned char *out, size_t *out_len,
                               size_t out_size)
 {
+    (void)out_size;
     unsigned char decoded[MAX_ENCRYPTED_LEN];
     size_t dec_len = 0;
     if (crypto_base64_decode(b64_input, strlen(b64_input),

