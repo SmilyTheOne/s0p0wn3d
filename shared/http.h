@@ -15,7 +15,7 @@
 typedef struct {
     char method[8];       /* "GET", "POST" */
     char path[256];       /* "/ping", "/result" */
-    char body[8192];      /* request body (for POST) */
+    char body[32768];     /* request body (for POST) */
     size_t body_len;
 } http_request_t;
 

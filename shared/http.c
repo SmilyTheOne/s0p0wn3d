@@ -138,30 +138,38 @@ static long http_send(const char *host, int port,
     sock_t fd = tcp_connect(host, port);
     if (fd == (sock_t)-1) return -1;
 
-    /* Build request */
-    char req[4096];
+    /* Build and send headers first, then body separately */
+    char hdr[512];
     size_t body_len = body ? strlen(body) : 0;
-    int n = snprintf(req, sizeof(req),
+    int n = snprintf(hdr, sizeof(hdr),
         "%s %s HTTP/1.1\r\n"
         "Host: %s:%d\r\n"
         "Content-Length: %zu\r\n"
         "Connection: close\r\n"
-        "\r\n"
-        "%s",
+        "\r\n",
         method, path,
         host, port,
-        body_len,
-        body ? body : "");
+        body_len);
 
-    if (n < 0 || (size_t)n >= sizeof(req)) {
+    if (n < 0 || (size_t)n >= sizeof(hdr)) {
         SOCK_CLOSE(fd);
         return -1;
     }
 
-    /* Send */
-    if (send(fd, req, n, 0) < 0) {
+    /* Send headers */
+    if (send(fd, hdr, n, 0) < 0) {
         SOCK_CLOSE(fd);
         return -1;
+    }
+
+    /* Send body in chunks */
+    if (body && body_len > 0) {
+        size_t sent = 0;
+        while (sent < body_len) {
+            int s = send(fd, body + sent, body_len - sent, 0);
+            if (s < 0) { SOCK_CLOSE(fd); return -1; }
+            sent += (size_t)s;
+        }
     }
 
     /* Read response */
