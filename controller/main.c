@@ -251,13 +251,30 @@ static int controller_decrypt(const unsigned char *key,
 
 static void handle_request(int client_fd, const char *client_addr)
 {
-    char buf[16384];
-    int n = recv(client_fd, buf, sizeof(buf) - 1, 0);
-    if (n <= 0) return;
-    buf[n] = '\0';
+    char buf[65536];
+    size_t total = 0;
+
+    /* Read until we have full headers + body */
+    while (total < sizeof(buf) - 1) {
+        int n = recv(client_fd, buf + total, sizeof(buf) - 1 - total, 0);
+        if (n <= 0) break;
+        total += (size_t)n;
+        buf[total] = '\0';
+
+        /* Check if we have the full request */
+        char *hdr_end = strstr(buf, "\r\n\r\n");
+        if (hdr_end) {
+            char *cl = strstr(buf, "Content-Length: ");
+            if (!cl) break;
+            size_t content_len = (size_t)atol(cl + 16);
+            size_t body_offset = (size_t)(hdr_end + 4 - buf);
+            if (total >= body_offset + content_len) break;
+        }
+    }
+    if (total == 0) return;
 
     http_request_t req;
-    if (http_parse_request(buf, (size_t)n, &req) != 0) {
+    if (http_parse_request(buf, total, &req) != 0) {
         char resp[512];
         size_t len = http_build_response(resp, sizeof(resp), 400,
                                          "text/plain", "Bad Request");
@@ -265,7 +282,7 @@ static void handle_request(int client_fd, const char *client_addr)
         return;
     }
 
-    char response_body[16384];
+    char response_body[32768];
     int status = 200;
 
     /* ── GET /key ──────────────────────────────────────────────────── */
