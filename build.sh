@@ -29,6 +29,7 @@ build_agent() {
         agent/rdp.c \
         agent/loot.c \
         agent/keylog.c \
+        agent/privesc.c \
         shared/http.c \
         shared/crypto.c \
         shared/cJSON.c \
