@@ -46,6 +46,7 @@ s0p0wn3d/
 |   |-- rdp.c/.h        RDP enable/disable (registry + firewall)
 |   |-- loot.c/.h       Recursive file discovery
 |   |-- keylog.c/.h     Low-level keyboard hook (SetWindowsHookEx)
+|   |-- watchdog.c      Watchdog service (restarts agent if killed)
 |-- controller/
 |   |-- main.c          HTTP server (threaded), CLI, crypto, dump reception
 |   |-- session.c/.h    Session table management
@@ -96,7 +97,7 @@ sudo apt install gcc-mingw-w64-x86-64 libssl-dev
 ```bash
 git clone https://github.com/SmilyTheOne/s0p0wn3d.git
 cd s0p0wn3d && git checkout dev
-bash build.sh all
+bash build.sh all    # builds controller + agent + watchdog
 ```
 
 ### Makefile (Linux/macOS cross-compile)
@@ -298,20 +299,20 @@ For remote deployment, set `C2_HOST` to the controller machine's IP.
 
 ## MITRE ATT&CK Mapping
 
-| Technique | ID | Implementation |
-|-----------|----|----------------|
-| Application Layer Protocol: Web | T1071.001 | HTTP beacon (GET/POST) |
-| Command and Scripting Interpreter: Windows Command Shell | T1059.003 | Persistent cmd.exe /k |
-| Encrypted Channel | T1573 | RSA-2048 OAEP + AES-256-CBC |
-| OS Credential Dumping: LSASS Memory | T1003.001 | ReadProcessMemory on lsass.exe |
-| Boot/Logon Autostart: Registry Run Keys | T1547.001 | HKCU Run key |
-| Scheduled Task | T1053.005 | schtasks /Create /SC ONLOGON |
-| Create or Modify System Process: Windows Service | T1543.003 | Watchdog service |
-| Indicator Removal: Clear Windows Event Logs | T1070.004 | Selective event removal |
-| Remote Services: Remote Desktop Protocol | T1021.001 | Registry + firewall |
-| File and Directory Discovery | T1083 | Recursive file scan |
-| Data from Local System | T1005 | Interesting file listing |
-| Input Capture: Keylogging | T1056.001 | SetWindowsHookEx WH_KEYBOARD_LL |
+| Technique | ID | Implementation | Blue Team Note |
+|-----------|----|----------------|----------------|
+| Application Layer Protocol: Web | T1071.001 | HTTP beacon (GET/POST) | Monitor for periodic HTTP traffic to non-standard ports (Sysmon Event ID 3). Inspect User-Agent strings and POST body entropy for anomalies. |
+| Command and Scripting Interpreter: Windows Command Shell | T1059.003 | Persistent cmd.exe /k | Alert on cmd.exe spawned as a child of an unsigned or unusual parent process (Sysmon Event ID 1, field ParentImage). |
+| Encrypted Channel | T1573 | RSA-2048 OAEP + AES-256-CBC | High-entropy HTTP bodies on a non-TLS port are suspicious. Use Zeek/Suricata to flag base64-heavy POST traffic on port 8080. |
+| OS Credential Dumping: LSASS Memory | T1003.001 | ReadProcessMemory on lsass.exe | Enable Credential Guard. Alert on processes opening lsass.exe with PROCESS_VM_READ (Sysmon Event ID 10, TargetImage: lsass.exe). |
+| Boot/Logon Autostart: Registry Run Keys | T1547.001 | HKCU Run key | Monitor HKCU\...\Run for new values (Sysmon Event ID 13). Audit with Autoruns. |
+| Scheduled Task | T1053.005 | schtasks /Create /SC ONLOGON | Alert on schtasks.exe /Create invocations (Security Event ID 4698). Review tasks with ONLOGON triggers. |
+| Create or Modify System Process: Windows Service | T1543.003 | Watchdog service | Monitor for new service installations (System Event ID 7045). Flag services running from non-standard paths. |
+| Indicator Removal: Clear Windows Event Logs | T1070.004 | Selective event removal | Alert on Security Event ID 1102 (audit log cleared). Use a SIEM to forward logs in real time so local deletion does not erase the central copy. |
+| Remote Services: Remote Desktop Protocol | T1021.001 | Registry + firewall | Monitor changes to fDenyTSConnections registry value (Sysmon Event ID 13) and new firewall rules (netsh advfirewall). |
+| File and Directory Discovery | T1083 | Recursive file scan | High-volume FindFirstFile/FindNextFile calls are unusual. EDR can flag rapid directory traversal from a single process. |
+| Data from Local System | T1005 | Interesting file listing | Monitor for access to sensitive file paths (.ssh/*, *.kdbx, browser profile directories) by non-standard processes. |
+| Input Capture: Keylogging | T1056.001 | SetWindowsHookEx WH_KEYBOARD_LL | Detect SetWindowsHookEx calls with WH_KEYBOARD_LL from unsigned binaries (ETW provider Microsoft-Windows-Win32k). |
 
 ## Disclaimer
 

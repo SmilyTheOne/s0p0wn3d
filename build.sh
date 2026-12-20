@@ -36,9 +36,19 @@ build_agent() {
     echo "[+] Agent built: agent/s0p0wn3d_agent.exe"
 }
 
+build_watchdog() {
+    echo "[*] Building watchdog..."
+    gcc -Wall -Wextra -std=c11 -I. -O2 \
+        -o agent/s0p0wn3d_watchdog.exe \
+        agent/watchdog.c \
+        -ladvapi32
+    echo "[+] Watchdog built: agent/s0p0wn3d_watchdog.exe"
+}
+
 case "$TARGET" in
     agent)      build_agent ;;
     controller) build_controller ;;
-    all)        build_controller; build_agent ;;
-    *)          echo "Usage: bash build.sh [agent|controller|all]" ;;
+    watchdog)   build_watchdog ;;
+    all)        build_controller; build_agent; build_watchdog ;;
+    *)          echo "Usage: bash build.sh [agent|controller|watchdog|all]" ;;
 esac
